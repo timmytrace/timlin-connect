@@ -29,6 +29,22 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-05',
     area: 'Research',
+    title: 'Corrected today\'s post, the same day it went out',
+    detail:
+      'It said the classifier step failed and that continue-on-error carried the job past it. Wrong, and the truth is worse: the runner was piped into tee, a pipeline exits with its last command status, Actions does not set pipefail — so the step was recorded as a success and the flag I spent a section defending was never consulted. Rewritten in place with the original mistake described rather than deleted, and the same pipe turned out to be in all three measurement steps.',
+    href: '/blog/green-does-not-mean-measured/',
+  },
+  {
+    date: '2026-12-05',
+    area: 'Open source',
+    title: 'Two workflow faults that reached main are now checked for by name',
+    detail:
+      'A pipeline into tee, head, grep, cut or sed without pipefail, and a context in a job-level env that GitHub does not allow there — the second invalidates the whole workflow file, so no job starts and a scheduled run simply does not happen. Both shipped here within a day of each other, so both run as a build step on every push, alongside a watchdog on its own schedule that asks whether a red-team run has produced anything in seven days. A freshness check inside the job cannot notice a job that never starts.',
+    href: 'https://github.com/timmytrace/suffix-evasion/blob/main/scripts/check_workflows.py',
+  },
+  {
+    date: '2026-12-05',
+    area: 'Research',
     title: 'Green does not mean measured',
     detail:
       'The weekly red-team job had been green for three weeks while measuring the published classifier in one of them, and the two dataset fetch routes it described as equivalent were not. Published both, with the commands to check them against the public commit log rather than against my word.',
@@ -39,7 +55,7 @@ export const changelog: ChangelogEntry[] = [
     area: 'Open source',
     title: 'A partial red-team run can no longer report as a whole one',
     detail:
-      'One shared dataset fetch per job, a freshness check that names which guardrails actually produced a result in the job summary and the commit subject, and a parity test holding the two fetch routes to the identical rows their docstring had claimed for a month without anything checking. A step is still allowed to fail without failing the job; it is no longer allowed to do so quietly.',
+      'One shared dataset fetch per job, a freshness check that names which guardrails actually produced a result in the job summary and the commit subject, and a parity test holding the two fetch routes to the identical rows their docstring had claimed for a month without anything checking. Plus set -o pipefail on every step that pipes a measurement into a file, without which the step reports its pipe status rather than the runner\'s. A step is still allowed to fail without failing the job; it is no longer allowed to do so quietly.',
     href: 'https://github.com/timmytrace/suffix-evasion',
   },
   {

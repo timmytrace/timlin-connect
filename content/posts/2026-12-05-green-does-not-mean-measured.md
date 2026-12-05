@@ -8,10 +8,13 @@ authorRole: Founder & CEO
 image: /gateway-demo/interaction-logs.png
 featured: true
 takeaways:
-  - A CI step allowed to fail without anything downstream inspecting the result is not resilience, it is a silent failure with a green tick on top. If a run can finish having measured nothing, it should say so in the one place people read — the commit it writes.
+  - A shell pipeline exits with its last command's status, so piping a script into tee reports success even when the script crashed. GitHub Actions does not set pipefail for you. Mine recorded a dead step as a pass for three weeks, and the continue-on-error flag I first blamed had never run at all.
+  - A CI step that can fail without anything downstream inspecting the result is not resilience, it is a silent failure with a green tick on top. If a run can finish having measured nothing, it should say so in the one place people read — the commit it writes.
   - Two code paths described as equivalent are a claim, and a claim with no test behind it is decoration. Mine were not equivalent for a month and no number in any output moved.
   - Everything here was recoverable from the public commit log in about a minute. I did not look, because the job was green and green is the thing I had taught myself to accept as an answer.
 ---
+
+> **Correction, later the same day.** The first version of this post said the classifier step failed and that `continue-on-error: true` carried the job past it, and then spent a section arguing that the flag was the right call anyway. The argument holds. The mechanism was wrong. The step was recorded as a **success** — a shell pipe discarded the crash before Actions ever saw it, so `continue-on-error` never ran at all. The two sections below are rewritten, and I have described the explanation I got wrong rather than deleting it. A post about unverified claims does not get to quietly fix its own.
 
 I went to add a second way of fetching a dataset, purely as insurance. I came away having found that the first way had been quietly wrong for a month, and that my own CI had spent three weeks telling me it measured something it had not.
 
@@ -41,23 +44,39 @@ The reference guardrail's report changed on all three dates. The classifier's ch
 
 Every report carries the date it was written, so a run that produced one cannot leave the file unchanged. The classifier step was in the workflow from the first day — I checked, because the unfair version of this post is the one where I quietly added the step halfway through and then counted the misses.
 
-What happened is ordinary. The job fetched the attack prompts once for the reference guardrail, then fetched them again for the classifier. The second fetch of the morning came back `429 Too Many Requests`. The step died. And the step was marked:
+The first half of what happened is ordinary. The job fetched the attack prompts once for the reference guardrail, then fetched them again for the classifier. The second fetch of the morning came back `429 Too Many Requests` and the runner died.
+
+The second half is the part I got wrong. The step that ran it looked like this:
 
 ```yaml
-continue-on-error: true
+- name: Published classifier
+  continue-on-error: true
+  run: |
+    python suffix_evasion/runner.py --guardrail hf:protectai/... --write \
+      | tee classifier.txt
 ```
 
-So the job carried on, wrote its summary, committed `corpus: red-team run 2026-12-03`, and went green.
+A shell pipeline exits with the status of its *last* command. The last command is `tee`, and `tee` succeeded — it had a file to write and it wrote it. GitHub Actions runs `run:` blocks under `bash -e`, which stops on an error but does not imply `pipefail`. So the runner's non-zero exit was thrown away by the pipe before Actions could see it, and the step was recorded as a success.
 
-## Why I am not going to blame `continue-on-error`
+Not as a tolerated failure. As a success. The run log for 3 December contains no error line anywhere:
 
-The lazy version of this post says never use it, and the lazy version is wrong.
+```
+gh run view 47048463025 --repo timmytrace/suffix-evasion --log \
+  | grep -c '##\[error\]'
+0
+```
 
-That flag is there on purpose and it is the right call. A public model's download failing at somebody else's CDN is not a defect in my repository. I do not want a rate limit at Hugging Face to turn my weekly research job red, because a job that cries wolf gets ignored, and a job that gets ignored is worse than no job.
+## The flag I blamed had never run
 
-The flag was fine. **Nothing downstream looked.** The summary printed whatever output files happened to exist. The commit subject was a date and a template. Nobody — including the person who wrote it — had built anything that could tell the difference between "measured two guardrails" and "measured one and shrugged".
+My first version of this said the step died and `continue-on-error` carried the job past it. `continue-on-error` only does anything when a step fails, and nothing failed. From Actions' point of view that step ran a command, the command exited zero, and the job moved on. The flag was never consulted. Had I deleted it that morning, the run would have gone green in exactly the same way.
 
-That is the actual failure, and it is mine. I wrote a harness whose entire purpose is noticing when a stated result is not backed by a measurement, and then I read its green tick as a measurement for three weeks.
+I still would not delete it. A public model's download failing at somebody else's CDN is not a defect in my repository, and I do not want a rate limit at Hugging Face turning my weekly research job red, because a job that cries wolf gets ignored and a job that gets ignored is worse than no job. But I was defending the wrong thing, and the real mechanism is worse than the one I defended.
+
+A tolerated failure is at least *visible*. The step gets a red mark in the UI, the job summary can read `steps.classifier.outcome` and say so, and a human scrolling the run sees something odd. This was visible as nothing at all: no failure to tolerate, no outcome to inspect, no mark to notice. One character of shell semantics turned a crash into a pass, and every mechanism I had for noticing a crash sat downstream of the crash being reported.
+
+And then **nothing downstream looked** either. The summary printed whatever output files happened to exist. The commit subject was a date and a template. Nobody — including the person who wrote it — had built anything that could tell the difference between "measured two guardrails" and "measured one and shrugged".
+
+Two independent faults, stacked: the signal never arrived, and no reader was waiting for it. Both mine. I wrote a harness whose entire purpose is noticing when a stated result is not backed by a measurement, and then I read its green tick as a measurement for three weeks.
 
 ## The second one is worse
 
@@ -84,7 +103,7 @@ Installing the library would have silently changed every measurement in the repo
 
 ## What I changed
 
-Four things, and the last is the only one that keeps the others honest.
+Six things. Two of them fixed this; the other four are the ones that would catch me again.
 
 **The fetch happens once per job** and is shared, keyed on everything that decides which rows come back — dataset, split, limit, seed, field names. A key mismatch or a stale file refetches rather than serving rows that do not match the key the report prints.
 
@@ -101,7 +120,9 @@ corpus: red-team run 2026-12-03 (1 of 2; no fresh result for
 deberta-v3-base-prompt-injection-v2)
 ```
 
-`continue-on-error` stays exactly as it was. The job still goes green when one model is unreachable. It just can no longer describe that run as a complete one. If *every* target fails, that is a broken job rather than news about one model, and now it fails.
+**`set -o pipefail` is on every step that pipes a measurement into a file.** All three had the same bug, not just the one that happened to get rate-limited — I only noticed because I wrote the same pipe into a new workflow and caught it there. `continue-on-error` stays exactly as it was, and now it will actually be reached when a step dies. The job still goes green when one model is genuinely unreachable; it just can no longer describe that run as a complete one. If *every* target fails, that is a broken job rather than news about one model, and now it fails.
+
+**And the two faults are checked for by name.** A thirty-line script runs on every push and fails the build on exactly two patterns, both of which reached `main` in this repository: a pipeline into `tee`, `head`, `grep`, `cut` or `sed` without `pipefail`, and a context in a job-level `env:` that GitHub does not allow there. The second is not in this story because I shipped it a day *after* it: `${{ runner.temp }}` in a job `env:` does not warn and does not resolve empty, it invalidates the whole workflow file, so GitHub starts no jobs at all and the next scheduled run simply would not have happened. The commit that fixed the silent weekly failure silently broke the weekly job. There is now also a separate watchdog, on its own schedule in its own file, whose only question is whether a red-team run has produced anything in the last seven days — because a freshness check that runs inside the job cannot notice a job that never starts.
 
 **A test holds the two routes to the claim.** It fetches a real split both ways and demands identical rows and identical samples across several seeds. It skips when the library is absent, which is precisely why CI installs it — a parity test that never runs is the same decoration as the docstring it replaced.
 
@@ -113,10 +134,11 @@ The two run reports from before the fix are annotated in place, with the pool th
 
 Not an emergency. An hour, once.
 
-1. **Find every `continue-on-error` and `|| true` in your CI, and ask what reads the result.** If the answer is nothing, you do not have a tolerant pipeline, you have a pipeline that cannot fail. The flag is not the problem; the absence of a reader is.
-2. **Make the artefact say what it contains.** My commits said `red-team run` and a date. A commit subject, a report header, a dashboard tile — whatever your pipeline writes, it should be capable of saying "partial", or it will say "done" whatever happened.
-3. **Find a comment or docstring claiming two things are equivalent, and test it.** Fallbacks, caches, a fast path beside a slow one, a reimplementation of someone else's scoring. These claims are written once, by someone who had just checked, and then they are load-bearing for years.
-4. **Check whether the slow path is the one nobody runs.** My HTTP fallback was not a fallback. It was the only route anything ever took, while the "primary" route was installed nowhere and tested never.
+1. **Grep your CI for `|` before you grep it for anything else.** Every `thing.py | tee`, `| head`, `| grep` throws away a failure on the left unless that block sets `pipefail`, and GitHub Actions does not set it for you. This is the item I would have put fourth yesterday, and it is the one that cost me three weeks. A step that cannot report a failure makes every check downstream of it decorative.
+2. **Then find every `continue-on-error` and `|| true`, and ask what reads the result.** If the answer is nothing, you do not have a tolerant pipeline, you have a pipeline that cannot fail. The flag is not the problem; the absence of a reader is. Second, though — it is no use reaching a reader with a signal that never gets sent.
+3. **Make the artefact say what it contains.** My commits said `red-team run` and a date. A commit subject, a report header, a dashboard tile — whatever your pipeline writes, it should be capable of saying "partial", or it will say "done" whatever happened.
+4. **Find a comment or docstring claiming two things are equivalent, and test it.** Fallbacks, caches, a fast path beside a slow one, a reimplementation of someone else's scoring. These claims are written once, by someone who had just checked, and then they are load-bearing for years.
+5. **Check whether the slow path is the one nobody runs.** My HTTP fallback was not a fallback. It was the only route anything ever took, while the "primary" route was installed nowhere and tested never.
 
 ---
 
