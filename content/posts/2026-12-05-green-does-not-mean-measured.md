@@ -90,6 +90,10 @@ Four things, and the last is the only one that keeps the others honest.
 
 **The HTTP route reads the whole split.** About 83 requests for that dataset. That is the fetch worth caching, not the fetch worth truncating.
 
+That change immediately broke something, which is the part worth keeping. The repository's smoke test runs the quickstart from the README with three prompts, and three prompts now cost a full pass over 8,236 rows. It came back `429` within a day. So the limit is back — as an argument you pass, applied identically by both routes, included in the cache key, and printed in the run report next to the numbers it qualifies. The smoke test asks for 600 rows, which is exactly what the old silent truncation was fetching there anyway.
+
+Which is the whole point, stated more precisely than I managed the first time. A sample of part of a dataset is a perfectly reasonable thing to take. It was never the truncating that did the damage. It was that nothing anywhere said so.
+
 **A freshness check reads the run reports** and reports which targets produced a result dated today. It fronts the job summary and it writes the commit subject, so the 3 December commit would have read:
 
 ```
