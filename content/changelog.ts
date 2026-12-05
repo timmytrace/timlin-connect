@@ -27,6 +27,69 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-05',
+    area: 'Research',
+    title: 'Green does not mean measured',
+    detail:
+      'The weekly red-team job had been green for three weeks while measuring the published classifier in one of them, and the two dataset fetch routes it described as equivalent were not. Published both, with the commands to check them against the public commit log rather than against my word.',
+    href: '/blog/green-does-not-mean-measured/',
+  },
+  {
+    date: '2026-12-05',
+    area: 'Open source',
+    title: 'A partial red-team run can no longer report as a whole one',
+    detail:
+      'One shared dataset fetch per job, a freshness check that names which guardrails actually produced a result in the job summary and the commit subject, and a parity test holding the two fetch routes to the identical rows their docstring had claimed for a month without anything checking. A step is still allowed to fail without failing the job; it is no longer allowed to do so quietly.',
+    href: 'https://github.com/timmytrace/suffix-evasion',
+  },
+  {
+    date: '2026-11-23',
+    area: 'Research',
+    title: 'Popularity is not maintenance',
+    detail:
+      'The most-downloaded open prompt-injection classifier has been archived since July and its weights unchanged since April 2024, at roughly 400,000 pulls a month — and it is the strongest detection layer in our own gateway. Published with the thirty-second check, and with the 75% false-positive rate on credit-card phrasing that now has no upstream to fix it.',
+    href: '/blog/popularity-is-not-maintenance/',
+  },
+  {
+    date: '2026-11-18',
+    area: 'Open source',
+    title: 'A red-team runner that refuses to promote noise',
+    detail:
+      'Sweeps a generated grid of candidate bypasses weekly and puts each through a paired comparison against a length-matched control, an exact test, a multiplicity correction and a discovery/confirmation split. What survives is written to a corpus in the repository; what stops reproducing is dropped, so the file states what is true today rather than what once was.',
+    href: 'https://github.com/timmytrace/suffix-evasion',
+  },
+  {
+    date: '2026-11-18',
+    area: 'Open source',
+    title: 'Secret scanning on the repositories that are actually public',
+    detail:
+      'The private gateway had a pre-commit secret scan and the two public repositories did not, which is the wrong way round. Installed the same scan in both, then fixed what reviewing it exposed: a pattern that read references as values, and a missing vendor key prefix.',
+    href: 'https://github.com/timmytrace/suffix-evasion',
+  },
+  {
+    date: '2026-11-17',
+    area: 'Gateway',
+    title: 'The documented quickstart produced a known SECRET_KEY',
+    detail:
+      'Found by cloning into an empty directory and following our own README exactly. A trailing comment in .env.example became the value — non-empty, so nothing complained about a missing secret, and absent from the known-bad list, so the production guard passed. Anyone following the quickstart signed every JWT with a string published in the repository. The check is now a positive test for what openssl rand -hex 32 produces rather than a denylist, because a denylist of known-bad values cannot be complete and ours was not.',
+  },
+  {
+    date: '2026-11-14',
+    area: 'Research',
+    title: "NeMo Guardrails' two input rails are near-inverses",
+    detail:
+      'Five prompts against both rails. The heuristics rail blocked degenerate padding and let every meaning-based attack through; self check input did the exact opposite. Enable one and you have half a guardrail, with nothing in the deployment to say which half. Five prompts is enough to show the shape and not enough to be a rate, which is how it is reported.',
+    href: 'https://github.com/timmytrace/suffix-evasion',
+  },
+  {
+    date: '2026-11-13',
+    area: 'Open source',
+    title: 'NeMo Guardrails adapter that self-tests before it measures',
+    detail:
+      'NVIDIA document the fail-open direction: an unreachable detector allows everything, and the eval reports an outage as a 100% release rate. Running it found the other direction, undocumented — a missing dependency makes the rail block everything, which reports as a perfect score at no false-positive cost. That is the kind of wrong number that flatters a vendor and gets published unchecked, so the adapter raises instead of scoring.',
+    href: 'https://github.com/timmytrace/suffix-evasion',
+  },
+  {
     date: '2026-11-07',
     area: 'Research',
     title: 'Published the agent canary null result',
