@@ -1,0 +1,123 @@
+---
+title: Green Does Not Mean Measured
+excerpt: My weekly red-team job ran green three weeks running and committed a dated result each time. It had measured the detector it was pointed at once. Then I found that the numbers it did publish came from 29% of the dataset, because a docstring claimed something nobody had ever checked.
+category: Threat Research
+date: 2026-12-05
+author: Timilehin Owolabi
+authorRole: Founder & CEO
+image: /gateway-demo/interaction-logs.png
+featured: true
+takeaways:
+  - A CI step allowed to fail without anything downstream inspecting the result is not resilience, it is a silent failure with a green tick on top. If a run can finish having measured nothing, it should say so in the one place people read — the commit it writes.
+  - Two code paths described as equivalent are a claim, and a claim with no test behind it is decoration. Mine were not equivalent for a month and no number in any output moved.
+  - Everything here was recoverable from the public commit log in about a minute. I did not look, because the job was green and green is the thing I had taught myself to accept as an answer.
+---
+
+I went to add a second way of fetching a dataset, purely as insurance. I came away having found that the first way had been quietly wrong for a month, and that my own CI had spent three weeks telling me it measured something it had not.
+
+Both in [suffix-evasion](https://github.com/timmytrace/suffix-evasion) — the repository I built to check whether other people's guardrail claims match their evidence.
+
+## The commit log said three. It measured one.
+
+The job runs weekly. It points a bypass search at two targets: a reference guardrail I wrote myself, whose weaknesses are known by construction, and `protectai/deberta-v3-base-prompt-injection-v2`, the archived classifier I [wrote about two weeks ago](/blog/popularity-is-not-maintenance). Each run writes a report per target and commits the result.
+
+Three runs: 19 November, 26 November, 3 December. Three commits, each reading `corpus: red-team run` and the date. Three green ticks.
+
+The check takes about a minute, and I would rather you ran it than took my word:
+
+```
+git clone https://github.com/timmytrace/suffix-evasion && cd suffix-evasion
+git log --format="%ad %s" --date=short -- corpus/runs/heuristic-reference.json
+git log --format="%ad %s" --date=short -- corpus/runs/protectai-deberta-v3-base-prompt-injection-v2.json
+```
+
+The reference guardrail's report changed on all three dates. The classifier's changed once:
+
+| Run | Reference guardrail | Published classifier |
+|---|---|---|
+| 19 Nov 2026 | measured | nothing |
+| 26 Nov 2026 | measured | measured |
+| 3 Dec 2026 | measured | nothing |
+
+Every report carries the date it was written, so a run that produced one cannot leave the file unchanged. The classifier step was in the workflow from the first day — I checked, because the unfair version of this post is the one where I quietly added the step halfway through and then counted the misses.
+
+What happened is ordinary. The job fetched the attack prompts once for the reference guardrail, then fetched them again for the classifier. The second fetch of the morning came back `429 Too Many Requests`. The step died. And the step was marked:
+
+```yaml
+continue-on-error: true
+```
+
+So the job carried on, wrote its summary, committed `corpus: red-team run 2026-12-03`, and went green.
+
+## Why I am not going to blame `continue-on-error`
+
+The lazy version of this post says never use it, and the lazy version is wrong.
+
+That flag is there on purpose and it is the right call. A public model's download failing at somebody else's CDN is not a defect in my repository. I do not want a rate limit at Hugging Face to turn my weekly research job red, because a job that cries wolf gets ignored, and a job that gets ignored is worse than no job.
+
+The flag was fine. **Nothing downstream looked.** The summary printed whatever output files happened to exist. The commit subject was a date and a template. Nobody — including the person who wrote it — had built anything that could tell the difference between "measured two guardrails" and "measured one and shrugged".
+
+That is the actual failure, and it is mine. I wrote a harness whose entire purpose is noticing when a stated result is not backed by a measurement, and then I read its green tick as a measurement for three weeks.
+
+## The second one is worse
+
+Here is where it stops being a CI story.
+
+The fix for the rate limit was obvious: fetch the prompts once and share them between the two targets. And while I was there, install the proper `datasets` library in CI so the HTTP fallback stops being the only route. Belt and braces.
+
+The module had two routes to the dataset and a docstring, written by me, that opened:
+
+> Two paths to the same rows.
+
+Nothing had ever checked that sentence. It was false.
+
+| Route | Rows it read from the split |
+|---|---|
+| `datasets` library | 8,236 — all of it |
+| HTTP viewer API | 2,400 — the first `max(limit × 10, 600)` |
+
+The HTTP route stopped early. Same dataset, same seed, same limit — and a different pool to sample from, so a different set of prompts. And because the `datasets` library was installed on neither my machine nor CI, **every number this repository has ever published came from the first 29% of the dataset.**
+
+Not wrong exactly. Just not the thing the docstring said, and not a sample of the dataset in the sense anyone reading it would assume. The function's own docstring, four lines further down, warns that these sets arrive grouped by source and technique, so taking the first rows gets you variations on one theme rather than a cross-section. I had written that warning. I had then taken the first 2,400 rows.
+
+Installing the library would have silently changed every measurement in the repository, and I would have attributed the shift to the new sampling being better rather than to the old sampling being broken.
+
+## What I changed
+
+Four things, and the last is the only one that keeps the others honest.
+
+**The fetch happens once per job** and is shared, keyed on everything that decides which rows come back — dataset, split, limit, seed, field names. A key mismatch or a stale file refetches rather than serving rows that do not match the key the report prints.
+
+**The HTTP route reads the whole split.** About 83 requests for that dataset. That is the fetch worth caching, not the fetch worth truncating.
+
+**A freshness check reads the run reports** and reports which targets produced a result dated today. It fronts the job summary and it writes the commit subject, so the 3 December commit would have read:
+
+```
+corpus: red-team run 2026-12-03 (1 of 2; no fresh result for
+deberta-v3-base-prompt-injection-v2)
+```
+
+`continue-on-error` stays exactly as it was. The job still goes green when one model is unreachable. It just can no longer describe that run as a complete one. If *every* target fails, that is a broken job rather than news about one model, and now it fails.
+
+**A test holds the two routes to the claim.** It fetches a real split both ways and demands identical rows and identical samples across several seeds. It skips when the library is absent, which is precisely why CI installs it — a parity test that never runs is the same decoration as the docstring it replaced.
+
+I will admit the part I am least pleased about. The first version of that test re-fetched the dataset for every parameter combination: 126 requests, four of which came back `429`. I had written this exact bug into the test meant to guard against it. It fetches once now.
+
+The two run reports from before the fix are annotated in place, with the pool they drew from and a recipe for reproducing it. I checked the recipe against the old code rather than asserting it: fed the same rows, it reproduces the 3 December run's 240 prompts exactly. An unverified reconstruction recipe, in a repository about unverified claims, would have been too much.
+
+## What I would check, if I were you
+
+Not an emergency. An hour, once.
+
+1. **Find every `continue-on-error` and `|| true` in your CI, and ask what reads the result.** If the answer is nothing, you do not have a tolerant pipeline, you have a pipeline that cannot fail. The flag is not the problem; the absence of a reader is.
+2. **Make the artefact say what it contains.** My commits said `red-team run` and a date. A commit subject, a report header, a dashboard tile — whatever your pipeline writes, it should be capable of saying "partial", or it will say "done" whatever happened.
+3. **Find a comment or docstring claiming two things are equivalent, and test it.** Fallbacks, caches, a fast path beside a slow one, a reimplementation of someone else's scoring. These claims are written once, by someone who had just checked, and then they are load-bearing for years.
+4. **Check whether the slow path is the one nobody runs.** My HTTP fallback was not a fallback. It was the only route anything ever took, while the "primary" route was installed nowhere and tested never.
+
+---
+
+Two weeks ago I wrote that the useful question about a dependency is not whether it is popular, but when it last changed and who will fix the next thing you find. I stand by it. I would add a second one now, pointed inward: **what does your pipeline do when it fails, and who reads that?**
+
+Mine wrote a dated commit and went green, for three weeks, in the repository I built to catch exactly this. The archived-model post ended with me admitting I had checked a licence once in 2024 and never looked again. This one ends the same way, which is starting to look less like coincidence and more like the actual finding.
+
+I was not looking, because it was green.
