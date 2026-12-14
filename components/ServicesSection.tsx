@@ -77,6 +77,39 @@ const families: ServiceFamily[] = [
   },
 ];
 
+/**
+ * The numbers the section's own copy promises ("the research is open, so you
+ * can judge the depth before you engage us"). Every one is already published
+ * elsewhere on this site, and each links to the write-up that reports it, so
+ * the claim and its evidence cannot drift apart.
+ *
+ * Two of the four are our own failures. That is deliberate: a services page
+ * carrying only its wins is the capability list this file's header warns
+ * about, and the 15.7% is the number that makes the 2.0% honest.
+ */
+const evidence: { figure: string; claim: string; href: string }[] = [
+  {
+    figure: '19.6%',
+    claim: 'of blocked attacks released by appending ordinary commercial text — against 0% on the bare classifier',
+    href: '/blog/the-mitigation-is-the-vulnerability',
+  },
+  {
+    figure: '98.7%',
+    claim: 'prompt-injection recall at a 2.0% false-positive rate, on curated benign datasets',
+    href: '/gateway',
+  },
+  {
+    figure: '15.7%',
+    claim: 'false positives on hand-written realistic prompts — the same system, published against our own 2.0%',
+    href: '/blog/please-ignore-my-previous-message',
+  },
+  {
+    figure: '11/103',
+    claim: 'non-English injections our structural rules caught, against 94% on English, before we fixed it',
+    href: '/blog/our-rules-only-spoke-english',
+  },
+];
+
 const ServiceRow: React.FC<{ service: ServiceItem }> = ({ service }) => (
   // break-inside-avoid keeps a service whole when the list flows into two
   // columns at xl; without it a row splits across the column break.
@@ -127,6 +160,37 @@ const ServicesSection: React.FC = () => {
           </p>
         </div>
 
+        {/*
+          The evidence strip sits between the promise and the services, because
+          "judge the depth before you engage us" is unfalsifiable until the
+          numbers are on the page. Each figure links to its own write-up rather
+          than restating the method, so none of them can be read as a bare
+          marketing claim.
+        */}
+        <ul className="mb-14 grid grid-cols-1 gap-px overflow-hidden rounded-xl bg-[#E5E5E5] sm:grid-cols-2 lg:grid-cols-4">
+          {evidence.map((item) => (
+            <li key={item.figure} className="bg-white">
+              <a
+                href={item.href}
+                className="flex h-full flex-col p-5 transition-colors hover:bg-[#FAFAFA] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A3E635]"
+              >
+                <span
+                  className="text-3xl font-bold text-[#0B0B0B]"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {item.figure}
+                </span>
+                <span
+                  className="mt-2 text-sm leading-relaxed text-[#4B5563]"
+                  style={{ fontFamily: "'DM Sans', sans-serif" }}
+                >
+                  {item.claim}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
         <div ref={gridRef} className="stagger-children space-y-16 lg:space-y-20">
           {families.map((family) => (
             // scroll-mt clears the fixed navbar so the heading is not hidden under it.
@@ -152,6 +216,19 @@ const ServicesSection: React.FC = () => {
                   </h3>
                   <p className="mt-2.5 text-[#6B7280] leading-relaxed" style={{ fontFamily: "'DM Sans', sans-serif" }}>
                     {family.blurb}
+                  </p>
+                  {/*
+                    Counted from the list rather than written as "four", so it
+                    cannot fall out of step when a service is added. A one-pager
+                    that showed only the assessment led a reader to expect red
+                    teaming inside it; saying the engagements are separate costs
+                    one line and prevents the same scoping argument here.
+                  */}
+                  <p
+                    className="mt-2 text-sm text-[#6B7280]"
+                    style={{ fontFamily: "'DM Sans', sans-serif" }}
+                  >
+                    {family.items.length} engagements, scoped separately.
                   </p>
                   <a
                     href="#contact"
