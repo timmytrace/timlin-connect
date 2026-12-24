@@ -1,7 +1,7 @@
 ---
 title: Nothing Found Is Not Nothing There
 excerpt: On Saturday I published a post about a CI job that went green for three weeks without measuring anything. By Tuesday I had found four more checks in the same repository that passed without looking — including the check I had just written to catch the first one.
-category: Threat Research
+category: Research
 date: 2026-12-08
 author: Timilehin Owolabi
 authorRole: Founder & CEO
