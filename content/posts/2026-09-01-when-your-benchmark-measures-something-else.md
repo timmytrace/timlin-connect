@@ -1,7 +1,7 @@
 ---
 title: When Your Benchmark Measures Something Else
 excerpt: A fix that blocked every encoded injection in controlled testing moved the benchmark by 1.4 points. The gap between those two results turned out to be the most useful finding of the exercise.
-category: Threat Research
+category: Research
 date: 2026-09-01
 author: Timilehin Owolabi
 authorRole: Founder & CEO
