@@ -1,8 +1,8 @@
 ---
 title: Nothing Found Is Not Nothing There
-excerpt: On Saturday I published a post about a CI job that went green for three weeks without measuring anything. By Tuesday I had found four more checks in the same repository that passed without looking — including the check I had just written to catch the first one.
+excerpt: On 5 December I published a post about a CI job that went green for three weeks without measuring anything. Within three days I had found four more checks in the same repository that passed without looking — including the check I had just written to catch the first one.
 category: Research
-date: 2026-12-08
+date: 2026-12-23
 author: Timilehin Owolabi
 authorRole: Founder & CEO
 image: /gateway-demo/dashboard-overview.png
@@ -14,7 +14,7 @@ takeaways:
   - A fix landing is a change like any other. The first run of mine that actually worked overwrote the two reports that a committed caveat pointed at, so a published claim went stale on a success — where nothing at all was watching.
 ---
 
-On Saturday I published [a post](/blog/green-does-not-mean-measured) about my weekly red-team job going green for three weeks while measuring the detector it was pointed at once. The mechanism turned out to be a shell pipe: the runner died, `tee` succeeded, the step was recorded as a success, and nothing downstream could tell.
+On 5 December I published [a post](/blog/green-does-not-mean-measured) about my weekly red-team job going green for three weeks while measuring the detector it was pointed at once. The mechanism turned out to be a shell pipe: the runner died, `tee` succeeded, the step was recorded as a success, and nothing downstream could tell.
 
 I corrected that post the same day, because my first version blamed the wrong thing. Then over the next three days I found four more checks in the same repository with the same property, one of which was the check I wrote to catch the first one.
 
