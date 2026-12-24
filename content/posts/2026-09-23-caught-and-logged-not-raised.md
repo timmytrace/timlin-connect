@@ -1,7 +1,7 @@
 ---
 title: Caught and Logged, Not Raised
 excerpt: We shipped a ReDoS mitigation in July. The commit message said the timeout was caught and logged, not raised. It was raised, every time, for sixty-three days — and the only reason nobody noticed is that the thing it guarded against never happened.
-category: Threat Research
+category: Research
 date: 2026-09-23
 author: Timilehin Owolabi
 authorRole: Founder & CEO

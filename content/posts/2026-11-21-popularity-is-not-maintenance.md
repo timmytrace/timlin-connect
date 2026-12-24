@@ -1,7 +1,7 @@
 ---
 title: Popularity Is Not Maintenance
 excerpt: The most-downloaded open prompt-injection classifier has been archived since July. Its weights have not changed since April 2024. It is still pulled roughly 400,000 times a month, and it is the strongest detection layer in our own gateway — which is how we found out.
-category: AI Security
+category: Research
 date: 2026-11-21
 author: Timilehin Owolabi
 authorRole: Founder & CEO

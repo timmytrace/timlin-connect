@@ -1,7 +1,7 @@
 ---
 title: Why Every LLM Application Needs a Security Gateway
 excerpt: Prompt injection, data leakage, and rogue agent actions are not edge cases anymore. Here is why a dedicated security layer between your users and your models is becoming table stakes.
-category: AI Security
+category: Explainers
 date: 2026-07-24
 author: Timlin Connect Team
 authorRole: AI Security Research

@@ -1,7 +1,7 @@
 ---
 title: Nobody Took the Bait
 excerpt: We put an instruction on six web pages asking any automated reader to fetch one URL, then watched for twelve days. Three crawlers read it sixteen times and none of them acted. The null result is the easy part — the hard part was three separate bugs that would each have produced the same zero while the system reported itself healthy.
-category: Threat Research
+category: Research
 date: 2026-11-07
 author: Timilehin Owolabi
 authorRole: Founder & CEO

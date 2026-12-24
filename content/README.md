@@ -16,10 +16,10 @@ The filename drives the URL: `2026-08-14-securing-ci-pipelines.md` is published 
 ---
 title: Your Post Title
 excerpt: One or two sentences shown on cards, in search results, and in link previews.
-category: AI Security
+category: Research
 date: 2026-08-14
 author: Timlin Connect Team
-authorRole: AI Security Research
+authorRole: Founder & CEO
 image: /gateway-demo/dashboard-overview.png
 featured: false
 takeaways:
@@ -33,7 +33,7 @@ takeaways:
 | ------------ | -------- | ------------------------------------------------------------------------------ |
 | `title`      | yes      | Used as the `<h1>` and page title.                                             |
 | `excerpt`    | yes      | Also becomes the meta description and OpenGraph description.                   |
-| `category`   | yes      | Creates a filter chip automatically. Reuse existing names to avoid near-dupes. |
+| `category`   | yes      | One of `Research`, `Explainers`, `Advisory` — see below. Anything else makes its own chip. |
 | `date`       | yes      | `YYYY-MM-DD`. Controls ordering and `datePublished` in structured data.        |
 | `author`     | no       | Defaults to `Timlin Connect Team`.                                             |
 | `authorRole` | no       | Small line under the author name.                                              |
@@ -76,6 +76,22 @@ Headings get anchor IDs derived from their text, so `## Scoping the test` is lin
 - `BlogPosting` structured data is emitted for search engines.
 - `sitemap.xml` is regenerated at build time (`scripts/sitemap.ts`) with the new URL.
 - Related-article links on other posts pick it up.
+
+## Choosing a category
+
+The three categories describe the **kind of work**, not the subject matter.
+Their order in the filter bar is fixed in `posts.ts`.
+
+| Category     | Use it when                                                                 |
+| ------------ | --------------------------------------------------------------------------- |
+| `Research`   | You measured something yourself: a method, a control arm, a result that could have come out the other way. The target can be anything — a model guardrail, a web app, a cloud role, a package registry, your own code. |
+| `Explainers` | You are teaching an idea that already exists to an audience that has not met it. No new finding. |
+| `Advisory`   | You are telling someone how to run their security programme: what to buy, when to hire, how to prepare. |
+
+A post about breaking a web application and a post about breaking a model
+guardrail are both `Research`. Resist adding a chip per subject — the filter
+bar is for sorting by what a reader wants from a piece, and subject breadth
+already shows in the titles.
 
 ## Known limitation
 

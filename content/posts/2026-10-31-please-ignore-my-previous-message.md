@@ -1,7 +1,7 @@
 ---
 title: Please Ignore My Previous Message
 excerpt: Our detection rules had zero false positives across 1,703 benign prompts from four curated datasets. Then we wrote thirty-nine sentences by hand, the kind people actually type at work, and 22 of 140 fired.
-category: Threat Research
+category: Research
 date: 2026-10-31
 author: Timilehin Owolabi
 authorRole: Founder & CEO

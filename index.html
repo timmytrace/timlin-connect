@@ -39,7 +39,17 @@
        against, so it described the practice from the oldest blog posts
        instead - still listing the pre-October service set. Only profiles that
        verifiably resolve to this entity belong here; a wrong URL is worse
-       than none. -->
+       than none.
+
+       Both entries are the founder's personal profiles rather than company
+       pages, because the practice is a sole proprietorship with no separate
+       presence: there is no GitHub organization and no LinkedIn company page
+       to point at. Strictly, `sameAs` on an Organization wants that
+       organization elsewhere, so if a company page is ever created these
+       should move to a `Person` node carrying `founder`, and the company
+       page should take their place here. Noted rather than done, so the
+       re-indexing result from the first `sameAs` fix stays attributable to
+       one change. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -49,7 +59,8 @@
     "logo": "https://timlinconnect.com/logo1.png",
     "description": "Timlin Connect is an independent AI security practice: Timlin Gateway, plus AI security assessments, red teaming and governance readiness. Open, reproducible research on how AI guardrails fail.",
     "sameAs": [
-      "https://github.com/timmytrace"
+      "https://github.com/timmytrace",
+      "https://www.linkedin.com/in/timilehin-d-owolabi/"
     ],
     "contactPoint": {
       "@type": "ContactPoint",
