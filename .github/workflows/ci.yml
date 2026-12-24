@@ -7,6 +7,11 @@ on:
   # The site publishes blog posts on a date filter, so a build that works today
   # can break on a day nobody pushed anything. A daily run catches that, and
   # catches dependency drift in a repository that goes weeks without a commit.
+  #
+  # 07:00 UTC is 02:00 in Toronto on EST and 03:00 on EDT, so it lands after
+  # local midnight in both halves of the year. That matters: publication dates
+  # resolve in America/Toronto (content/publishing.mjs), so a run before local
+  # midnight would deploy a build that still considers today's post scheduled.
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
@@ -86,3 +91,47 @@ jobs:
       # therefore invisible to the unit tests.
       - name: Build
         run: npm run build
+
+  # Publishing a dated post needs a deploy on or after its date.
+  #
+  # The gate is resolved at build time and baked into the bundle, because the
+  # build is what emits each post's redirect rule, its prerendered metadata and
+  # its sitemap entry; a bundle that disagreed with those produced a 404 on an
+  # advertised URL. The cost of that correctness is that midnight alone no
+  # longer publishes anything - something has to rebuild.
+  #
+  # Netlify builds on push, and a scheduled post by definition arrives on a day
+  # with no push, so the daily run above has to ask for the deploy. Without
+  # this job the post simply waits for whatever lands next, which on this
+  # repository has been as long as three weeks.
+  #
+  # Needs a build hook, which only the repository owner can mint:
+  #   Netlify → Site configuration → Build & deploy → Build hooks → Add hook
+  #   GitHub  → Settings → Secrets and variables → Actions → New secret
+  #             name: NETLIFY_BUILD_HOOK
+  # Until that secret exists the step no-ops with a notice rather than failing,
+  # so the daily build check keeps reporting honestly in the meantime.
+  deploy-scheduled-posts:
+    name: Deploy scheduled posts
+    runs-on: ubuntu-latest
+    # Only the cron and a manual run. On push, Netlify is already deploying.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # A deploy of a tree that does not build is worse than a post a day late.
+    needs: [test, secret-scan]
+    steps:
+      - name: Trigger a Netlify build
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::NETLIFY_BUILD_HOOK is not set, so nothing was deployed."
+            echo "A post dated today will stay scheduled until the next push."
+            echo "See the comment above this job for how to add it."
+            exit 0
+          fi
+          # --fail so a 4xx from the hook is a red check rather than a silent
+          # no-op: a deploy that never happened looking green here is the same
+          # class of bug as the CI step that reported success after its runner
+          # died.
+          curl --fail --silent --show-error -X POST -d '{}' "$HOOK"
+          echo "::notice::Netlify build requested."
