@@ -27,6 +27,22 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-08',
+    area: 'Research',
+    title: 'Nothing found is not nothing there',
+    detail:
+      'Four more checks in the same repository that passed without looking, found in the three days after the last post — one of them the check written to catch the first. A search over history that is not in the clone, a watchdog whose window admitted the failure it watched for, and a committed caveat invalidated by a run finally succeeding. Published with the exit codes measured rather than assumed, which corrected a claim that was in the draft.',
+    href: '/blog/nothing-found-is-not-nothing-there/',
+  },
+  {
+    date: '2026-12-08',
+    area: 'Open source',
+    title: 'The pointer check could not see history, so it ran blind',
+    detail:
+      'A test asserting that a committed caveat points somewhere the evidence still exists failed in CI on all three Python versions: actions/checkout clones at depth 1, and git log -S exits 0 with no output whether the string was never committed or there is no history to search. The test now separates "unable to look" from "looked, found nothing", and the job checks out full history so it runs rather than skipping.',
+    href: 'https://github.com/timmytrace/suffix-evasion/pull/10',
+  },
+  {
     date: '2026-12-05',
     area: 'Research',
     title: 'Corrected today\'s post, the same day it went out',
