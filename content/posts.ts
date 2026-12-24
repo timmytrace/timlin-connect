@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+import { isPublished as publishedAsOf } from './publishing.mjs';
+
 /**
  * Blog content loader.
  *
@@ -134,24 +136,18 @@ const files = import.meta.glob<string>('./posts/*.md', {
  * means finished work sitting outside `main`, which is exactly how a concluded
  * experiment stayed lost on a branch for three months.
  *
- * Compared against the reader's own clock rather than the build's, so a post
- * appears on its date without needing a deploy that morning.
+ * The rule and the clock both live in content/publishing.mjs, shared with the
+ * sitemap and the prerender step. `__PUBLICATION_TODAY__` is the date that
+ * build resolved, injected by vite.config.ts, so this agrees with the redirect
+ * rules and prerendered pages the deploy actually shipped.
  *
- * This is scheduling, not secrecy. `import.meta.glob` is eager, so a scheduled
- * post's markdown is still inside the JavaScript bundle and anyone willing to
- * read it can. Do not put anything here that would be damaging to publish
- * early; put that in a branch.
+ * It deliberately does not ask the reader's clock. Doing so was the bug: the
+ * build gated on UTC and the browser on local time, so a visitor behind UTC
+ * got the 404 view on a URL that had a redirect rule, a prerendered page and a
+ * sitemap entry, and a visitor ahead of UTC got a listed post whose shared link
+ * previewed as the homepage. See the header of content/publishing.mjs.
  */
-const isPublished = (date: string): boolean => {
-  if (!date) return true; // no date is a content bug, not a schedule
-  const today = new Date();
-  // Local midnight, so a post dated today is live all day in every timezone
-  // west of the author rather than appearing at some point in the afternoon.
-  const todayISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
-    today.getDate()
-  ).padStart(2, '0')}`;
-  return date <= todayISO;
-};
+const isPublished = (date: string): boolean => publishedAsOf(date, __PUBLICATION_TODAY__);
 
 export const posts: BlogPost[] = Object.entries(files)
   .map(([filePath, raw]) => {

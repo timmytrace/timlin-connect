@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isPublished, publicationDate } from '../content/publishing.mjs';
 
 /**
  * Reads blog post frontmatter at build time, for the plugins that run in Node.
@@ -11,6 +12,11 @@ import path from 'node:path';
  * routes on, or a preview file is written to a path nobody requests and the
  * post silently shares with the homepage's metadata. One reader keeps them in
  * lockstep.
+ *
+ * The publish-date rule was the same mistake one level up: a second copy here
+ * and the original in content/posts.ts, asking two different clocks. It now
+ * lives in content/publishing.mjs, which is plain ESM precisely so that this
+ * file, the SPA and the tests can all import the one implementation.
  */
 
 const POSTS_DIR = path.resolve(process.cwd(), 'content/posts');
@@ -39,22 +45,13 @@ const stripQuotes = (value: string): string => {
 export const slugFromFilename = (file: string): string =>
   file.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
 
-/**
- * Mirrors `isPublished` in content/posts.ts: a post dated in the future is
- * scheduled, and must not reach the sitemap or get a prerendered page.
- *
- * Both exist because they answer at different times. This one runs at build,
- * so a scheduled post is absent from the sitemap until the first deploy on or
- * after its date — which is correct, since advertising a URL the app will not
- * render is worse than listing it a day late.
- */
-const isPublished = (date: string): boolean => {
-  if (!date) return true;
-  return date <= new Date().toISOString().slice(0, 10);
-};
 
 export const readPostFrontmatter = (): PostFrontmatter[] => {
   if (!fs.existsSync(POSTS_DIR)) return [];
+
+  // Resolved once, so a slow build cannot straddle midnight and emit a
+  // sitemap that disagrees with the redirect rules it shipped alongside.
+  const today = publicationDate();
 
   return fs
     .readdirSync(POSTS_DIR)
@@ -77,6 +74,11 @@ export const readPostFrontmatter = (): PostFrontmatter[] => {
         author: field('author') || 'Timlin Connect Team',
       };
     })
-    .filter((post) => isPublished(post.date))
+    // The same rule, the same clock and the same day as the SPA: content/
+    // publishing.mjs, resolved once here and injected into the bundle by
+    // vite.config.ts. This used to ask UTC while the browser asked the
+    // visitor, which is how a post could own a redirect rule, a prerendered
+    // page and a sitemap entry while the app rendered 404 over the top of it.
+    .filter((post) => isPublished(post.date, today))
     .sort((a, b) => b.date.localeCompare(a.date));
 };
