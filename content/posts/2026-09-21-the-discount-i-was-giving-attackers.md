@@ -1,7 +1,7 @@
 ---
 title: The Discount I Was Giving Attackers
 excerpt: Our gateway has a feature that lowers an injection score when it sees a credit card number. Appending one releases 58% of the injections we block. The number we had published for that was 32%, and the reason we kept it was never measured at all.
-category: Threat Research
+category: Research
 date: 2026-09-21
 author: Timilehin Owolabi
 authorRole: Founder & CEO

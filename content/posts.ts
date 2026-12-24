@@ -182,6 +182,29 @@ export const posts: BlogPost[] = Object.entries(files)
     return b.date.localeCompare(a.date);
   });
 
-export const categories: string[] = ['All', ...Array.from(new Set(posts.map((p) => p.category)))];
+/**
+ * Filter chips, in a fixed order.
+ *
+ * The categories describe the *kind of work*, not the subject matter, so a
+ * finding about a web app, a cloud role or a package registry files under
+ * `Research` alongside the model-guardrail work rather than needing a chip of
+ * its own. Subject breadth lives in the titles.
+ *
+ *   Research   - original measurement: a method, a control, a result.
+ *   Explainers - teaching an existing idea to a new audience.
+ *   Advisory   - how to run a security programme.
+ *
+ * Known names keep this order regardless of publication dates, so the bar does
+ * not reshuffle when a post ships. Anything else is appended in first-seen
+ * order, which also surfaces a typo'd category instead of hiding it.
+ */
+const CATEGORY_ORDER = ['Research', 'Explainers', 'Advisory'] as const;
+
+export const categories: string[] = (() => {
+  const present = new Set(posts.map((p) => p.category));
+  const known = CATEGORY_ORDER.filter((c) => present.has(c));
+  const rest = Array.from(present).filter((c) => !CATEGORY_ORDER.includes(c as never));
+  return ['All', ...known, ...rest];
+})();
 
 export const getPostBySlug = (slug: string): BlogPost | undefined => posts.find((p) => p.id === slug);

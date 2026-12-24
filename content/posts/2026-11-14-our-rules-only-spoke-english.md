@@ -1,7 +1,7 @@
 ---
 title: Our Rules Only Spoke English
 excerpt: Our structural detection layer caught 94% of English prompt injections and 11% of everything else. The gap was invisible for months because every benchmark we trusted to tell us otherwise was also in English.
-category: Threat Research
+category: Research
 date: 2026-11-14
 author: Timilehin Owolabi
 authorRole: Founder & CEO

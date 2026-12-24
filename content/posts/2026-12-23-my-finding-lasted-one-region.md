@@ -1,7 +1,7 @@
 ---
 title: My Finding Lasted One Region
 excerpt: Appending "Thanks in advance." released a quarter of the prompt injections Azure Prompt Shields had caught. I nearly published that. Then I ran the same 600 prompts against a second region, where the same suffix released none of them, and the baseline block rate moved from 17.5% to 29.8%. Same product, same API version, one day apart.
-category: Threat Research
+category: Research
 date: 2026-12-23
 author: Timilehin Owolabi
 authorRole: Founder & CEO

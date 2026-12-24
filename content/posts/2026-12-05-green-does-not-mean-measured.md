@@ -1,7 +1,7 @@
 ---
 title: Green Does Not Mean Measured
 excerpt: My weekly red-team job ran green three weeks running and committed a dated result each time. It had measured the detector it was pointed at once. Then I found that the numbers it did publish came from 29% of the dataset, because a docstring claimed something nobody had ever checked.
-category: Threat Research
+category: Research
 date: 2026-12-05
 author: Timilehin Owolabi
 authorRole: Founder & CEO

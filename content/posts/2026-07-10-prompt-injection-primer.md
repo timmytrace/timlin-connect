@@ -1,7 +1,7 @@
 ---
 title: Prompt Injection, Explained for Security Teams
 excerpt: A practical primer on direct and indirect prompt injection: how the attacks work, why they bypass conventional controls, and the layered defenses that actually help.
-category: AI Security
+category: Explainers
 date: 2026-07-10
 author: Timlin Connect Team
 authorRole: AI Security Research
